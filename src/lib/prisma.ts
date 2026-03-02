@@ -18,14 +18,12 @@ function createPrismaClient(): PrismaClient {
   if (tursoUrl) {
     // ── Turso / Vercel production path ────────────────────────────────────
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createClient } = require("@libsql/client") as typeof import("@libsql/client");
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { PrismaLibSQL } = require("@prisma/adapter-libsql") as typeof import("@prisma/adapter-libsql");
-    const client = createClient({
+    const { PrismaLibSql } = require("@prisma/adapter-libsql") as typeof import("@prisma/adapter-libsql");
+    const adapter = new PrismaLibSql({
       url: tursoUrl,
       authToken: process.env.TURSO_AUTH_TOKEN,
     });
-    return new PrismaClient({ adapter: new PrismaLibSQL(client), log: ["error"] });
+    return new PrismaClient({ adapter, log: ["error"] });
   }
 
   // ── Local SQLite path (default) ───────────────────────────────────────────
