@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  content     String?
+  url         String   @unique
+  imageUrl    String?
+  source      String
+  sourceUrl   String?
+  category    String   @default("general")
+  publishedAt DateTime
+  fetchedAt   DateTime @default(now())
+  relevanceScore Float  @default(0)
+  sourceCount Int      @default(1)
+  groupId     String?
+
+  bookmarks   Bookmark[]
+
+  @@index([category])
+  @@index([publishedAt])
+  @@index([source])
+  @@index([groupId])
+  @@index([relevanceScore])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  articleId String
+  createdAt DateTime @default(now())
+  note      String?
+
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId])
+  @@index([createdAt])
+}
+
+model FetchLog {
+  id        String   @id @default(cuid())
+  source    String
+  status    String   // "success" | "error"
+  count     Int      @default(0)
+  error     String?
+  fetchedAt DateTime @default(now())
+
+  @@index([source])
+  @@index([fetchedAt])
+}

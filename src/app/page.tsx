@@ -1,65 +1,112 @@
-import Image from "next/image";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { NewsFeed } from "@/components/news/NewsFeed";
+import { TrendingSection } from "@/components/news/TrendingSection";
+import { ArticleCardSkeleton } from "@/components/news/ArticleCardSkeleton";
+import { prisma } from "@/lib/prisma";
+import { getLastFetchTime } from "@/lib/fetcher";
+import { RefreshPrompt } from "@/components/news/RefreshPrompt";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "NewsFlow — Latest Headlines",
+};
+
+async function getArticleCount() {
+  return prisma.article.count();
+}
+
+export default async function HomePage() {
+  const [count, lastFetch] = await Promise.all([
+    getArticleCount(),
+    getLastFetchTime(),
+  ]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="space-y-6">
+      {/* Hero header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Top Headlines</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {count > 0
+              ? `${count.toLocaleString()} articles from trusted sources`
+              : "Fetch your first batch of news to get started"}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        {lastFetch && (
+          <p className="text-xs text-muted-foreground shrink-0">
+            Updated{" "}
+            {new Date(lastFetch).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        )}
+      </div>
+
+      {/* Fetch prompt if no articles */}
+      {count === 0 && <RefreshPrompt />}
+
+      <div className="flex gap-8">
+        {/* Main feed */}
+        <div className="flex-1 min-w-0">
+          <Suspense
+            fallback={
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <ArticleCardSkeleton key={i} />
+                ))}
+              </div>
+            }
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <NewsFeed apiUrl="/api/articles?sortBy=relevance" />
+          </Suspense>
         </div>
-      </main>
+
+        {/* Sidebar */}
+        <aside className="hidden xl:block w-72 shrink-0">
+          <div className="sticky top-20 space-y-6">
+            <div className="rounded-xl border border-border/50 bg-card p-4">
+              <TrendingSection />
+            </div>
+            <div className="rounded-xl border border-border/50 bg-card p-4">
+              <SourceStats />
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+async function SourceStats() {
+  const sources = await prisma.article.groupBy({
+    by: ["source"],
+    _count: { source: true },
+    orderBy: { _count: { source: "desc" } },
+    take: 8,
+  });
+
+  if (sources.length === 0) return null;
+
+  return (
+    <div>
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        Sources
+      </h3>
+      <ul className="space-y-2">
+        {sources.map((s) => (
+          <li key={s.source} className="flex items-center justify-between text-sm">
+            <span className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
+                {s.source.charAt(0).toUpperCase()}
+              </span>
+              <span className="text-muted-foreground truncate max-w-[140px]">{s.source}</span>
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">{s._count.source}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
