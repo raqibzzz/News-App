@@ -176,7 +176,7 @@ export class RSSAdapter extends BaseAdapter {
         const items = (feedData.items ?? []).slice(0, options.maxResults ?? 20);
         for (const item of items) {
           if (!item.title || !item.link) continue;
-          const imageUrl = this.extractImage(item);
+          const imageUrl = this.extractImage(item as unknown as Record<string, unknown>);
           const published = item.pubDate || item.isoDate;
           results.push({
             id: "",
