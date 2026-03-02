@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Bookmark, BookmarkCheck, ExternalLink, Users } from "lucide-react";
+import { Bookmark, BookmarkCheck, ExternalLink, Newspaper, Users } from "lucide-react";
 import { Article } from "@/types/article";
 import { cn, timeAgo, categoryColor, getDomainFromUrl, truncateText } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ export function ArticleCard({
 }: ArticleCardProps) {
   const [bookmarked, setBookmarked] = useState(isBookmarked);
   const [loading, setLoading] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   const handleBookmark = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -50,30 +51,63 @@ export function ArticleCard({
     }
   };
 
+  const showRealImage = !!article.imageUrl && !imgError;
+
+  // Favicon URL via Google's public service
+  const faviconUrl = article.sourceUrl
+    ? `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(article.sourceUrl)}`
+    : null;
+  const [faviconError, setFaviconError] = useState(false);
+
+  // Placeholder shown when there's no image or the image fails to load
+  const ImagePlaceholder = ({ className }: { className?: string }) => (
+    <div className={cn("flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-muted/80 to-muted/40", className)}>
+      {faviconUrl && !faviconError ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={faviconUrl}
+          alt={article.source}
+          className={cn("rounded-sm opacity-50", compact ? "w-6 h-6" : "w-10 h-10")}
+          onError={() => setFaviconError(true)}
+        />
+      ) : (
+        <Newspaper size={compact ? 20 : 32} className="text-muted-foreground/30" />
+      )}
+      <span className={cn(
+        "font-medium text-muted-foreground/50 uppercase tracking-wide truncate text-center px-2",
+        compact ? "text-[9px] max-w-[80px]" : "text-[10px] max-w-[140px]"
+      )}>
+        {article.source}
+      </span>
+    </div>
+  );
+
   return (
     <Card className="group relative overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5 border border-border/50 bg-card">
       <CardContent className={cn("p-0", compact && "flex")}>
-        {/* Thumbnail */}
-        {article.imageUrl && !compact && (
+        {/* Thumbnail — always rendered */}
+        {!compact && (
           <a href={article.url} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
             <div className="relative h-48 w-full overflow-hidden bg-muted">
-              <Image
-                src={article.imageUrl}
-                alt={article.title}
-                fill
-                className="object-cover transition-transform duration-300 group-hover:scale-105"
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = "none";
-                }}
-                unoptimized
-              />
+              {showRealImage ? (
+                <Image
+                  src={article.imageUrl!}
+                  alt={article.title}
+                  fill
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  onError={() => setImgError(true)}
+                  unoptimized
+                />
+              ) : (
+                <ImagePlaceholder className="h-full w-full" />
+              )}
             </div>
           </a>
         )}
 
-        {/* Compact thumbnail */}
-        {article.imageUrl && compact && (
+        {/* Compact thumbnail — always rendered */}
+        {compact && (
           <a
             href={article.url}
             target="_blank"
@@ -81,18 +115,20 @@ export function ArticleCard({
             tabIndex={-1}
             className="shrink-0"
           >
-            <div className="relative h-20 w-20 overflow-hidden bg-muted">
-              <Image
-                src={article.imageUrl}
-                alt={article.title}
-                fill
-                className="object-cover"
-                sizes="80px"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = "none";
-                }}
-                unoptimized
-              />
+            <div className="relative h-24 w-24 overflow-hidden bg-muted">
+              {showRealImage ? (
+                <Image
+                  src={article.imageUrl!}
+                  alt={article.title}
+                  fill
+                  className="object-cover"
+                  sizes="96px"
+                  onError={() => setImgError(true)}
+                  unoptimized
+                />
+              ) : (
+                <ImagePlaceholder className="h-full w-full" />
+              )}
             </div>
           </a>
         )}

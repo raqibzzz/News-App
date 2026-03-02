@@ -40,17 +40,33 @@ export async function fetchAndStoreArticles(): Promise<FetchResult[]> {
 
   if (allArticles.length === 0) return results;
 
-  // Get existing article URLs to avoid duplicates
+  // Get existing articles to check which URLs we've seen and which lack images
   const existingArticles = await prisma.article.findMany({
-    select: { url: true },
+    select: { url: true, imageUrl: true },
     where: {
       fetchedAt: { gte: new Date(Date.now() - 1000 * 60 * 60 * 48) },
     },
   });
-  const existingUrls = new Set(existingArticles.map((a) => a.url));
+  const existingUrlMap = new Map(existingArticles.map((a) => [a.url, a.imageUrl]));
 
-  // Filter out already-stored articles
-  const newArticles = allArticles.filter((a) => !existingUrls.has(a.url));
+  // Separate brand-new articles from those already in DB
+  const newArticles = allArticles.filter((a) => !existingUrlMap.has(a.url));
+  // Articles already in DB that have no imageUrl but the new fetch does
+  const imageUpdates = allArticles.filter(
+    (a) => existingUrlMap.has(a.url) && !existingUrlMap.get(a.url) && a.imageUrl
+  );
+
+  // Backfill missing images on existing articles
+  if (imageUpdates.length > 0) {
+    await Promise.allSettled(
+      imageUpdates.map((a) =>
+        prisma.article.update({
+          where: { url: a.url },
+          data: { imageUrl: a.imageUrl },
+        })
+      )
+    );
+  }
 
   if (newArticles.length === 0) return results;
 
@@ -80,7 +96,8 @@ export async function fetchAndStoreArticles(): Promise<FetchResult[]> {
             groupId: article.groupId,
           },
           update: {
-            sourceCount: { increment: 0 }, // no-op, just upsert
+            // If image was missing, fill it in
+            imageUrl: article.imageUrl ?? undefined,
           },
         })
       )

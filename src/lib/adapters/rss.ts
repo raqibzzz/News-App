@@ -151,6 +151,13 @@ const parser = new Parser({
     "User-Agent":
       "Mozilla/5.0 (compatible; NewsAggregator/1.0; +https://newsaggregator.local)",
   },
+  customFields: {
+    item: [
+      ["media:content", "media:content"],
+      ["media:thumbnail", "media:thumbnail"],
+      ["media:group", "media:group"],
+    ],
+  },
 });
 
 export class RSSAdapter extends BaseAdapter {
@@ -201,24 +208,60 @@ export class RSSAdapter extends BaseAdapter {
   }
 
   private extractImage(item: Record<string, unknown>): string | null {
-    // Try enclosure
+    // Try enclosure (any image type, or no type specified)
     const enclosure = item.enclosure as { url?: string; type?: string } | undefined;
-    if (enclosure?.url && enclosure.type?.startsWith("image/")) {
-      return enclosure.url;
+    if (enclosure?.url) {
+      if (!enclosure.type || enclosure.type.startsWith("image/")) {
+        return enclosure.url;
+      }
     }
+
+    // Helper to pull a URL from various media:* shapes
+    const mediaUrl = (field: unknown): string | null => {
+      if (!field) return null;
+      // Array of media items — pick the largest or first
+      if (Array.isArray(field)) {
+        for (const el of field) {
+          const u = mediaUrl(el);
+          if (u) return u;
+        }
+        return null;
+      }
+      // { $: { url } }  ← rss-parser attribute bag
+      const attrs = (field as Record<string, unknown>)?.["$"] as Record<string, string> | undefined;
+      if (attrs?.url) return attrs.url;
+      // { url: string }
+      const direct = (field as Record<string, unknown>)?.url;
+      if (typeof direct === "string") return direct;
+      return null;
+    };
+
     // Try media:content
-    const mediaContent = item["media:content"] as { $?: { url?: string } } | undefined;
-    if (mediaContent?.$?.url) return mediaContent.$.url;
+    const mc = mediaUrl(item["media:content"]);
+    if (mc) return mc;
+
     // Try media:thumbnail
-    const mediaThumbnail = item["media:thumbnail"] as { $?: { url?: string } } | undefined;
-    if (mediaThumbnail?.$?.url) return mediaThumbnail.$.url;
-    // Try extracting from content HTML
+    const mt = mediaUrl(item["media:thumbnail"]);
+    if (mt) return mt;
+
+    // Try media:group → may contain nested media:content / media:thumbnail
+    const group = item["media:group"] as Record<string, unknown> | undefined;
+    if (group) {
+      const gmc = mediaUrl(group["media:content"]);
+      if (gmc) return gmc;
+      const gmt = mediaUrl(group["media:thumbnail"]);
+      if (gmt) return gmt;
+    }
+
+    // Try extracting first <img> from content HTML
     const content =
       (item["content:encoded"] as string | undefined) ??
       (item.content as string | undefined) ??
+      (item.summary as string | undefined) ??
       "";
     const imgMatch = content.match(/<img[^>]+src=["']([^"']+)["']/i);
     if (imgMatch?.[1]) return imgMatch[1];
+
     return null;
   }
 }
