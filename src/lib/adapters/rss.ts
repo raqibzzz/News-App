@@ -143,6 +143,73 @@ const RSS_FEEDS: RSSFeedConfig[] = [
     sourceUrl: "https://apnews.com",
     category: "politics",
   },
+  // BetaKit — Canadian startup & tech news
+  {
+    name: "BetaKit",
+    url: "https://betakit.com/feed/",
+    sourceUrl: "https://betakit.com",
+    category: "tech",
+  },
+  // VentureBeat — AI, tech, and startup news
+  {
+    name: "VentureBeat",
+    url: "https://venturebeat.com/feed/",
+    sourceUrl: "https://venturebeat.com",
+    category: "tech",
+  },
+  {
+    name: "VentureBeat",
+    url: "https://venturebeat.com/category/ai/feed/",
+    sourceUrl: "https://venturebeat.com",
+    category: "tech",
+  },
+  // TechCrunch — AI category
+  {
+    name: "TechCrunch",
+    url: "https://techcrunch.com/category/artificial-intelligence/feed/",
+    sourceUrl: "https://techcrunch.com",
+    category: "tech",
+  },
+  // The Verge — tech and AI
+  {
+    name: "The Verge",
+    url: "https://www.theverge.com/rss/index.xml",
+    sourceUrl: "https://theverge.com",
+    category: "tech",
+  },
+  {
+    name: "The Verge",
+    url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    sourceUrl: "https://theverge.com",
+    category: "tech",
+  },
+  // MIT Technology Review — AI and emerging tech
+  {
+    name: "MIT Tech Review",
+    url: "https://www.technologyreview.com/feed/",
+    sourceUrl: "https://technologyreview.com",
+    category: "tech",
+  },
+  // AI News — dedicated AI industry news
+  {
+    name: "AI News",
+    url: "https://www.artificialintelligence-news.com/feed/",
+    sourceUrl: "https://artificialintelligence-news.com",
+    category: "tech",
+  },
+  // 9to5Mac & 9to5Google — product/consumer tech
+  {
+    name: "9to5Mac",
+    url: "https://9to5mac.com/feed/",
+    sourceUrl: "https://9to5mac.com",
+    category: "tech",
+  },
+  {
+    name: "9to5Google",
+    url: "https://9to5google.com/feed/",
+    sourceUrl: "https://9to5google.com",
+    category: "tech",
+  },
 ];
 
 const parser = new Parser({

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Search, Bookmark, Newspaper, Moon, Sun, Menu, X, RefreshCw } from "lucide-react";
+import { Search, Bookmark, Newspaper, Moon, Sun, Menu, X, RefreshCw, Bot } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +98,16 @@ export function Navbar() {
             <Link href="/bookmarks">
               <Button variant="ghost" size="icon" className="h-8 w-8" title="Bookmarks">
                 <Bookmark size={15} />
+              </Button>
+            </Link>
+            <Link href="/ai">
+              <Button
+                variant={pathname === "/ai" ? "secondary" : "ghost"}
+                size="icon"
+                className="h-8 w-8"
+                title="AI Assistant"
+              >
+                <Bot size={15} />
               </Button>
             </Link>
             <Button
