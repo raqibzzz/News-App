@@ -219,6 +219,7 @@ export async function POST(req: NextRequest) {
           contextMessages.push(choice.message);
 
           for (const tc of choice.message.tool_calls) {
+            if (tc.type !== "function") continue;
             const args = JSON.parse(tc.function.arguments) as Record<string, unknown>;
             let toolResult = "";
 
